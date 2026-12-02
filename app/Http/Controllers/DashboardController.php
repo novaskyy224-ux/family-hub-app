@@ -8,6 +8,15 @@ class DashboardController extends Controller
 {
     public function index(): View
     {
-        return view('dashboard');
+        $memberships = auth()->user()
+            ->familyMemberships()
+            ->with([
+                'family.members' => fn ($query) => $query->where('status', 'active'),
+            ])
+            ->where('status', 'active')
+            ->latest()
+            ->get();
+
+        return view('dashboard', compact('memberships'));
     }
 }

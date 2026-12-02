@@ -6,37 +6,133 @@
     <title>Dashboard - FamilyHub</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-50">
+<body class="min-h-screen bg-slate-50 text-slate-800">
 
-    <header class="bg-white border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-            <h1 class="text-xl font-bold text-indigo-600">FamilyHub</h1>
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+            <a href="{{ route('dashboard') }}"
+                class="text-xl font-bold text-indigo-600">
+                FamilyHub
+            </a>
 
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit"
-                    class="rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100">
+                    class="rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100">
                     Logout
                 </button>
             </form>
         </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-6 py-12">
-        <div class="bg-white rounded-2xl border border-slate-200 p-8">
-            <p class="text-sm text-indigo-600 font-medium">
+    <main class="mx-auto max-w-6xl px-6 py-10">
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-8">
+            <p class="text-sm font-medium text-indigo-600">
                 Dashboard FamilyHub
             </p>
 
-            <h2 class="mt-3 text-3xl font-bold text-slate-900">
-                Halo, {{ auth()->user()->name }}!
-            </h2>
+            <h1 class="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+                Halo, {{ auth()->user()->name }}! 👋
+            </h1>
 
             <p class="mt-3 text-slate-500">
                 Selamat datang di ruang pengelolaan aktivitas keluargamu.
+                Mari bangun keluarga yang lebih terorganisasi dan harmonis.
             </p>
-        </div>
+        </section>
+
+        @if (session('success'))
+            <div class="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700"
+                role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <section class="mt-10">
+
+            <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">
+                        Workspace Keluarga
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        Kelola dan akses ruang keluarga yang kamu ikuti.
+                    </p>
+                </div>
+
+                <a href="{{ route('families.create') }}"
+                    class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                    + Buat Workspace
+                </a>
+            </div>
+
+            @forelse ($memberships as $membership)
+                <article class="mb-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md">
+
+                    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+
+                        <div class="flex gap-4">
+                            <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-2xl">
+                                🏡
+                            </div>
+
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">
+                                    {{ $membership->family->name }}
+                                </h3>
+
+                                <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                                    {{ $membership->family->description ?: 'Belum ada deskripsi keluarga.' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <span class="inline-flex w-fit items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                            {{ ucfirst($membership->role) }}
+                        </span>
+
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4 text-sm text-slate-500">
+                        <span>
+                            👥 {{ $membership->family->members->count() }} anggota aktif
+                        </span>
+
+                        <span>
+                            Status: Aktif
+                        </span>
+                    </div>
+
+                </article>
+            @empty
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                    <div class="text-4xl">🏡</div>
+
+                    <h3 class="mt-4 text-lg font-bold text-slate-900">
+                        Belum Ada Workspace Keluarga
+                    </h3>
+
+                    <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+                        Mulai dengan membuat workspace keluarga agar aktivitas,
+                        keuangan, dan kebutuhan rumah tangga dapat dikelola bersama.
+                    </p>
+
+                    <a href="{{ route('families.create') }}"
+                        class="mt-6 inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        Buat Workspace Pertama
+                    </a>
+                </div>
+            @endforelse
+
+        </section>
+
     </main>
+
+    <footer class="py-8 text-center text-xs text-slate-400">
+        FamilyHub — One Family. One Space. Better Together.
+    </footer>
 
 </body>
 </html>
