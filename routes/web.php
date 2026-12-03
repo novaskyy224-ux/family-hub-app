@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FamilyController;
+use App\Http\Controllers\FamilyInvitationAcceptanceController;
+use App\Http\Controllers\FamilyInvitationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -38,4 +40,15 @@ Route::middleware('auth')->group(function () {
     // Logout
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
+
+    // Family Invitations
+    Route::post('/families/{family}/invitations', [FamilyInvitationController::class, 'store'])
+        ->name('families.invitations.store');
+
+    // Family Invitation Acceptance
+    Route::get('/invitations/{token}', [FamilyInvitationAcceptanceController::class, 'show'])
+        ->name('invitations.show');
+
+    Route::post('/invitations/{token}/accept', [FamilyInvitationAcceptanceController::class, 'accept'])
+        ->name('invitations.accept');
 });

@@ -105,6 +105,62 @@
                         </span>
                     </div>
 
+
+            @if (in_array($membership->role, ['owner', 'admin']))
+             <div class="mt-6 border-t border-slate-100 pt-5">
+               <h4 class="text-sm font-semibold text-slate-900">
+                Undang Anggota Keluarga
+             </h4>
+
+                <p class="mt-1 text-sm text-slate-500">
+                    Masukkan email anggota yang ingin bergabung dengan workspace ini.
+                </p>
+
+                <form
+                    method="POST"
+                    action="{{ route('families.invitations.store', $membership->family) }}"
+                    class="mt-4 flex flex-col gap-3 sm:flex-row"
+                >
+            @csrf
+
+                <div class="flex-1">
+                    <label
+                        for="invitation-email-{{ $membership->family->id }}"
+                        class="sr-only"
+                    >
+                    Email anggota
+                    </label>
+
+                <input
+                    id="invitation-email-{{ $membership->family->id }}"
+                    type="email"
+                    name="email"
+                    value="{{ old('email') }}"
+                    placeholder="contoh@email.com"
+                    maxlength="150"
+                    required
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                >
+                </div>
+
+                <button
+                    type="submit"
+                    class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                >
+                Undang Anggota
+                </button>
+        </form>
+
+            @error('email')
+                <p class="mt-2 text-sm text-red-600" role="alert">
+                    {{ $message }}
+                </p>
+            @enderror
+        </div>
+    </div>
+@endif
+
+
                 </article>
             @empty
                 <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">

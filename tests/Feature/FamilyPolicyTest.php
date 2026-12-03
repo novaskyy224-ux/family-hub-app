@@ -110,4 +110,52 @@ class FamilyPolicyTest extends TestCase
         $this->assertFalse(Gate::forUser($user)->allows('view', $family));
         $this->assertFalse(Gate::forUser($user)->allows('update', $family));
     }
+
+    public function test_only_active_owner_or_admin_can_invite_members(): void
+    {
+        $family = Family::factory()->create();
+
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $pendingAdmin = User::factory()->create();
+
+        FamilyMember::factory()->owner()->create([
+            'family_id' => $family->id,
+            'user_id' => $owner->id,
+        ]);
+
+        FamilyMember::factory()->admin()->create([
+            'family_id' => $family->id,
+            'user_id' => $admin->id,
+        ]);
+
+        FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        FamilyMember::factory()->admin()->pending()->create([
+            'family_id' => $family->id,
+            'user_id' => $pendingAdmin->id,
+        ]);
+
+        $this->assertTrue(
+            Gate::forUser($owner)->allows('invite', $family)
+        );
+
+        $this->assertTrue(
+            Gate::forUser($admin)->allows('invite', $family)
+        );
+
+        $this->assertFalse(
+            Gate::forUser($member)->allows('invite', $family)
+        );
+
+        $this->assertFalse(
+            Gate::forUser($pendingAdmin)->allows('invite', $family)
+        );
+    }
 }

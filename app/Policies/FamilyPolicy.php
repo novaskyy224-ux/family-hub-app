@@ -29,6 +29,15 @@ class FamilyPolicy
             ->exists();
     }
 
+    public function invite(User $user, Family $family): bool
+    {
+        return $user->familyMemberships()
+            ->where('family_id', $family->id)
+            ->whereIn('role', ['owner', 'admin'])
+            ->where('status', 'active')
+            ->exists();
+    }
+
     public function delete(User $user, Family $family): bool
     {
         return $user->familyMemberships()
