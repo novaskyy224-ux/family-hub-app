@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Http\Requests\StoreTransactionRequest;
+use App\Models\Family;
 use App\Models\FinanceCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
@@ -15,13 +17,11 @@ class StoreTransactionRequestTest extends TestCase
 
     public function test_valid_transaction_input_passes_validation(): void
     {
-        $category = FinanceCategory::factory()->create([
-            'type' => 'expense',
-        ]);
+        $category = FinanceCategory::factory()->create();
 
-        $validator = Validator::make(
-            $this->validTransactionData($category->id),
-            (new StoreTransactionRequest)->rules()
+        $validator = $this->validatorForFamily(
+            $category->family,
+            $this->validTransactionData($category->id)
         );
 
         $this->assertTrue($validator->passes());
@@ -29,33 +29,46 @@ class StoreTransactionRequestTest extends TestCase
 
     public function test_category_must_exist(): void
     {
-        $validator = Validator::make(
-            $this->validTransactionData(PHP_INT_MAX),
-            (new StoreTransactionRequest)->rules()
+        $category = FinanceCategory::factory()->create();
+
+        $validator = $this->validatorForFamily(
+            $category->family,
+            $this->validTransactionData(PHP_INT_MAX)
         );
 
         $this->assertTrue($validator->fails());
-        $this->assertArrayHasKey(
-            'category_id',
-            $validator->errors()->toArray()
+        $this->assertArrayHasKey('category_id', $validator->errors()->toArray());
+    }
+
+    public function test_category_must_belong_to_the_current_family(): void
+    {
+        $currentFamilyCategory = FinanceCategory::factory()->create();
+        $otherFamilyCategory = FinanceCategory::factory()->create();
+
+        $this->assertNotEquals(
+            $currentFamilyCategory->family_id,
+            $otherFamilyCategory->family_id
         );
+
+        $validator = $this->validatorForFamily(
+            $currentFamilyCategory->family,
+            $this->validTransactionData($otherFamilyCategory->id)
+        );
+
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('category_id', $validator->errors()->toArray());
     }
 
     public function test_transaction_type_must_be_income_or_expense(): void
     {
-        $category = FinanceCategory::factory()->create([
-            'type' => 'expense',
-        ]);
+        $category = FinanceCategory::factory()->create();
 
         $data = [
             ...$this->validTransactionData($category->id),
             'type' => 'transfer',
         ];
 
-        $validator = Validator::make(
-            $data,
-            (new StoreTransactionRequest)->rules()
-        );
+        $validator = $this->validatorForFamily($category->family, $data);
 
         $this->assertTrue($validator->fails());
         $this->assertArrayHasKey('type', $validator->errors()->toArray());
@@ -63,9 +76,7 @@ class StoreTransactionRequestTest extends TestCase
 
     public function test_amount_must_be_greater_than_zero(): void
     {
-        $category = FinanceCategory::factory()->create([
-            'type' => 'expense',
-        ]);
+        $category = FinanceCategory::factory()->create();
 
         foreach ([0, -1000] as $amount) {
             $data = [
@@ -73,34 +84,23 @@ class StoreTransactionRequestTest extends TestCase
                 'amount' => $amount,
             ];
 
-            $validator = Validator::make(
-                $data,
-                (new StoreTransactionRequest)->rules()
-            );
+            $validator = $this->validatorForFamily($category->family, $data);
 
             $this->assertTrue($validator->fails());
-            $this->assertArrayHasKey(
-                'amount',
-                $validator->errors()->toArray()
-            );
+            $this->assertArrayHasKey('amount', $validator->errors()->toArray());
         }
     }
 
     public function test_transaction_date_must_be_valid(): void
     {
-        $category = FinanceCategory::factory()->create([
-            'type' => 'expense',
-        ]);
+        $category = FinanceCategory::factory()->create();
 
         $data = [
             ...$this->validTransactionData($category->id),
             'transaction_date' => 'not-a-date',
         ];
 
-        $validator = Validator::make(
-            $data,
-            (new StoreTransactionRequest)->rules()
-        );
+        $validator = $this->validatorForFamily($category->family, $data);
 
         $this->assertTrue($validator->fails());
         $this->assertArrayHasKey(
@@ -111,25 +111,17 @@ class StoreTransactionRequestTest extends TestCase
 
     public function test_description_cannot_exceed_1000_characters(): void
     {
-        $category = FinanceCategory::factory()->create([
-            'type' => 'expense',
-        ]);
+        $category = FinanceCategory::factory()->create();
 
         $data = [
             ...$this->validTransactionData($category->id),
             'description' => str_repeat('a', 1001),
         ];
 
-        $validator = Validator::make(
-            $data,
-            (new StoreTransactionRequest)->rules()
-        );
+        $validator = $this->validatorForFamily($category->family, $data);
 
         $this->assertTrue($validator->fails());
-        $this->assertArrayHasKey(
-            'description',
-            $validator->errors()->toArray()
-        );
+        $this->assertArrayHasKey('description', $validator->errors()->toArray());
     }
 
     public function test_unauthenticated_user_is_not_authorized(): void
@@ -150,6 +142,28 @@ class StoreTransactionRequestTest extends TestCase
         $request->setUserResolver(fn () => $user);
 
         $this->assertTrue($request->authorize());
+    }
+
+    private function validatorForFamily(Family $family, array $data)
+    {
+        $request = StoreTransactionRequest::create(
+            '/families/'.$family->id.'/transactions',
+            'POST',
+            $data
+        );
+
+        $route = new Route(
+            'POST',
+            '/families/{family}/transactions',
+            []
+        );
+
+        $route->bind($request);
+        $route->setParameter('family', $family);
+
+        $request->setRouteResolver(fn () => $route);
+
+        return Validator::make($data, $request->rules());
     }
 
     private function validTransactionData(int $categoryId): array

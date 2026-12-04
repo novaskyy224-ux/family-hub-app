@@ -23,11 +23,14 @@ class StoreTransactionRequest extends FormRequest
      */
     public function rules(): array
     {
+        $family = $this->route('family');
+
         return [
             'category_id' => [
                 'required',
                 'integer',
-                'exists:finance_categories,id',
+                Rule::exists('finance_categories', 'id')
+                    ->where('family_id', $family?->id),
             ],
             'type' => [
                 'required',

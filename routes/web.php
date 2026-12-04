@@ -6,6 +6,7 @@ use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FamilyInvitationAcceptanceController;
 use App\Http\Controllers\FamilyInvitationController;
 use App\Http\Controllers\FamilyMemberController;
+use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -60,4 +61,9 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/families/{family}/members/{member}/role', [FamilyMemberController::class, 'updateRole'])
         ->name('families.members.update-role');
+
+    // Family Transactions
+    Route::post('/families/{family}/transactions', [TransactionController::class, 'store'])
+        ->name('families.transactions.store');
 });
+
