@@ -11,7 +11,9 @@ class DashboardController extends Controller
         $memberships = auth()->user()
             ->familyMemberships()
             ->with([
-                'family.members' => fn ($query) => $query->where('status', 'active'),
+                'family.members' => fn ($query) => $query
+                    ->where('status', 'active')
+                    ->with('user'),
             ])
             ->where('status', 'active')
             ->latest()

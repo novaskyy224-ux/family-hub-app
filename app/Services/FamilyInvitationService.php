@@ -41,6 +41,7 @@ class FamilyInvitationService
 
             $existingMember = FamilyMember::query()
                 ->where('family_id', $family->id)
+                ->where('status', '!=', 'removed')
                 ->whereHas('user', function ($query) use ($email) {
                     $query->whereRaw('LOWER(email) = ?', [$email]);
                 })
@@ -84,18 +85,44 @@ class FamilyInvitationService
      */
     public function accept(string $token, User $user): FamilyInvitation
     {
-        return DB::transaction(function () use ($token, $user) {
-            $invitations = FamilyInvitation::query()
-                ->where('status', 'pending')
-                ->where('expires_at', '>', now())
+        // Find the invitation candidate using its hashed token.
+        $invitations = FamilyInvitation::query()
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->get();
+
+        $candidate = $invitations->first(
+            fn (FamilyInvitation $invitation) => Hash::check(
+                $token,
+                $invitation->token_hash
+            )
+        );
+
+        if (! $candidate) {
+            throw ValidationException::withMessages([
+                'invitation' => 'Undangan tidak valid, sudah kedaluwarsa, atau telah digunakan.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($candidate, $token, $user) {
+            // Lock family first to keep invitation operations consistent.
+            Family::query()
+                ->whereKey($candidate->family_id)
                 ->lockForUpdate()
-                ->get();
+                ->firstOrFail();
 
-            $invitation = $invitations->first(
-                fn (FamilyInvitation $candidate) => Hash::check($token, $candidate->token_hash)
-            );
+            // Reload and lock the invitation to prevent reuse.
+            $invitation = FamilyInvitation::query()
+                ->whereKey($candidate->id)
+                ->lockForUpdate()
+                ->first();
 
-            if (! $invitation) {
+            if (
+                ! $invitation
+                || $invitation->status !== 'pending'
+                || $invitation->expires_at->lte(now())
+                || ! Hash::check($token, $invitation->token_hash)
+            ) {
                 throw ValidationException::withMessages([
                     'invitation' => 'Undangan tidak valid, sudah kedaluwarsa, atau telah digunakan.',
                 ]);
@@ -107,25 +134,38 @@ class FamilyInvitationService
                 );
             }
 
+            // Find and lock the user's existing membership.
             $existingMember = FamilyMember::query()
                 ->where('family_id', $invitation->family_id)
                 ->where('user_id', $user->id)
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($existingMember) {
+            if ($existingMember && $existingMember->status !== 'removed') {
                 throw ValidationException::withMessages([
                     'invitation' => 'Anda sudah menjadi anggota keluarga ini.',
                 ]);
             }
 
-            FamilyMember::create([
-                'family_id' => $invitation->family_id,
-                'user_id' => $user->id,
-                'role' => 'member',
-                'status' => 'active',
-                'joined_at' => now(),
-            ]);
+            if ($existingMember) {
+                // Reactivate the previous membership.
+                $existingMember->update([
+                    'role' => 'member',
+                    'status' => 'active',
+                    'joined_at' => now(),
+                ]);
+            } else {
+                // Create a new membership for a first-time member.
+                FamilyMember::create([
+                    'family_id' => $invitation->family_id,
+                    'user_id' => $user->id,
+                    'role' => 'member',
+                    'status' => 'active',
+                    'joined_at' => now(),
+                ]);
+            }
 
+            // Mark the invitation as accepted.
             $invitation->update([
                 'status' => 'accepted',
                 'accepted_at' => now(),
@@ -147,7 +187,10 @@ class FamilyInvitationService
             ->get();
 
         return $invitations->first(
-            fn (FamilyInvitation $invitation) => Hash::check($token, $invitation->token_hash)
+            fn (FamilyInvitation $invitation) => Hash::check(
+                $token,
+                $invitation->token_hash
+            )
         );
     }
 }

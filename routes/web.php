@@ -5,10 +5,13 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FamilyInvitationAcceptanceController;
 use App\Http\Controllers\FamilyInvitationController;
+use App\Http\Controllers\FamilyMemberController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
 });
 
 Route::middleware('guest')->group(function () {
@@ -51,4 +54,10 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/invitations/{token}/accept', [FamilyInvitationAcceptanceController::class, 'accept'])
         ->name('invitations.accept');
+
+    Route::delete('/families/{family}/members/{member}', [FamilyMemberController::class, 'remove'])
+        ->name('families.members.remove');
+
+    Route::patch('/families/{family}/members/{member}/role', [FamilyMemberController::class, 'updateRole'])
+        ->name('families.members.update-role');
 });

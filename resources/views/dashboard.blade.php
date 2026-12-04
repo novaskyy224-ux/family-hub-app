@@ -105,6 +105,108 @@
                         </span>
                     </div>
 
+                    {{-- Family Members --}}
+                    <div class="mt-6 border-t border-gray-100 pt-5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-semibold text-gray-900">
+                        Anggota Keluarga
+                        </h4>
+
+                        <span class="text-xs text-gray-500">
+                                {{ $membership->family->members->count() }} anggota
+                        </span>
+                    </div>
+
+                    <div class="mt-4 space-y-3">
+                @foreach ($membership->family->members as $member)
+                    <div class="flex flex-col gap-3 rounded-xl bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                     <p class="truncate text-sm font-medium text-gray-900">
+                        {{ $member->user->name }}
+                        @if ($member->user_id === auth()->id())
+                        <span class="text-xs text-gray-400">(Anda)</span>
+                        @endif
+                     </p>
+
+                    <p class="truncate text-xs text-gray-500">
+                        {{ $member->user->email }}
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+                        {{ ucfirst($member->role) }}
+                    </span>
+
+                    @if (
+                        $membership->role === 'owner'
+                        && $member->role !== 'owner'
+                        && $member->user_id !== auth()->id()
+                    )
+                        <form
+                            action="{{ route('families.members.update-role', [
+                                'family' => $membership->family->id,
+                                'member' => $member->id,
+                            ]) }}"
+                            method="POST"
+                            class="flex items-center gap-2"
+                        >
+                            @csrf
+                            @method('PATCH')
+
+                            <select
+                                name="role"
+                                class="rounded-lg border-gray-200 text-xs focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                                <option value="member" @selected($member->role === 'member')>
+                                    Member
+                                </option>
+                                <option value="admin" @selected($member->role === 'admin')>
+                                    Admin
+                                </option>
+                            </select>
+
+                            <button
+                                type="submit"
+                                class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+                            >
+                                Ubah
+                            </button>
+                        </form>
+                    @endif
+
+                    @if (
+                        $member->user_id !== auth()->id()
+                        && $member->role !== 'owner'
+                        && (
+                            $membership->role === 'owner'
+                            || ($membership->role === 'admin' && $member->role === 'member')
+                        )
+                    )
+                        <form
+                            action="{{ route('families.members.remove', [
+                                'family' => $membership->family->id,
+                                'member' => $member->id,
+                            ]) }}"
+                            method="POST"
+                        >
+                            @csrf
+                            @method('DELETE')
+
+                            <button
+                                type="submit"
+                                class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50"
+                            >
+                                Keluarkan
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+
 
             @if (in_array($membership->role, ['owner', 'admin']))
              <div class="mt-6 border-t border-slate-100 pt-5">

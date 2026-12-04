@@ -120,6 +120,97 @@ class FamilyInvitationServiceTest extends TestCase
         );
     }
 
+    public function test_removed_family_member_can_be_invited_again(): void
+    {
+        $family = Family::factory()->create();
+        $owner = User::factory()->create();
+        $member = User::factory()->create([
+            'email' => 'member@example.com',
+        ]);
+
+        FamilyMember::factory()->owner()->create([
+            'family_id' => $family->id,
+            'user_id' => $owner->id,
+        ]);
+
+        $membership = FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+            'role' => 'member',
+            'status' => 'removed',
+        ]);
+
+        $result = app(FamilyInvitationService::class)->invite(
+            $family,
+            $owner,
+            'member@example.com'
+        );
+
+        $this->assertDatabaseHas('family_invitations', [
+            'id' => $result['invitation']->id,
+            'family_id' => $family->id,
+            'email' => 'member@example.com',
+            'status' => 'pending',
+        ]);
+
+        $this->assertDatabaseHas('family_members', [
+            'id' => $membership->id,
+            'status' => 'removed',
+        ]);
+    }
+
+    public function test_removed_member_can_accept_invitation_and_reactivate_existing_membership(): void
+    {
+        $family = Family::factory()->create();
+        $owner = User::factory()->create();
+        $member = User::factory()->create([
+            'email' => 'member@example.com',
+        ]);
+
+        FamilyMember::factory()->owner()->create([
+            'family_id' => $family->id,
+            'user_id' => $owner->id,
+        ]);
+
+        $membership = FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+            'role' => 'admin',
+            'status' => 'removed',
+        ]);
+
+        $plainToken = str_repeat('a', 64);
+
+        $invitation = FamilyInvitation::factory()->create([
+            'family_id' => $family->id,
+            'invited_by' => $owner->id,
+            'email' => 'member@example.com',
+            'token_hash' => Hash::make($plainToken),
+            'status' => 'pending',
+            'expires_at' => now()->addDays(7),
+        ]);
+
+        app(FamilyInvitationService::class)->accept(
+            $plainToken,
+            $member
+        );
+
+        $this->assertDatabaseHas('family_members', [
+            'id' => $membership->id,
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+            'role' => 'member',
+            'status' => 'active',
+        ]);
+
+        $this->assertDatabaseCount('family_members', 2);
+
+        $this->assertDatabaseHas('family_invitations', [
+            'id' => $invitation->id,
+            'status' => 'accepted',
+        ]);
+    }
+
     public function test_regular_member_cannot_create_family_invitation(): void
     {
         $family = Family::factory()->create();
