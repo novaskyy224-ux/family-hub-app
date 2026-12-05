@@ -57,7 +57,7 @@
         @if ($errors->any())
             <div class="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
                 role="alert">
-                <p class="font-semibold">Transaksi belum berhasil disimpan.</p>
+                <p class="font-semibold">Transaksi belum berhasil diproses.</p>
                 <ul class="mt-2 list-inside list-disc">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -79,7 +79,8 @@
             @if ($categories->isNotEmpty())
                 <form method="POST"
                     action="{{ route('families.transactions.store', $family) }}"
-                    class="space-y-5">
+                    class="space-y-5"
+                    data-transaction-form>
                     @csrf
 
                     <div class="grid gap-5 sm:grid-cols-2">
@@ -88,6 +89,7 @@
                                 Jenis Transaksi
                             </label>
                             <select id="type" name="type" required
+                                data-transaction-type
                                 class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                 <option value="expense" @selected(old('type', 'expense') === 'expense')>
                                     Pengeluaran
@@ -103,6 +105,7 @@
                                 Kategori
                             </label>
                             <select id="category_id" name="category_id" required
+                                data-transaction-category
                                 class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                 <option value="">Pilih kategori</option>
                                 @foreach ($categories as $category)
@@ -207,9 +210,118 @@
                             </p>
                         </div>
 
-                        <p class="text-base font-bold tabular-nums {{ $transaction->type === 'income' ? 'text-green-600' : 'text-red-600' }}">
-                            {{ $transaction->type === 'income' ? '+' : '-' }}Rp{{ number_format((float) $transaction->amount, 0, ',', '.') }}
-                        </p>
+                        <div class="flex flex-col items-start gap-3 sm:items-end">
+                            <p class="text-base font-bold tabular-nums {{ $transaction->type === 'income' ? 'text-green-600' : 'text-red-600' }}">
+                                {{ $transaction->type === 'income' ? '+' : '-' }}Rp{{ number_format((float) $transaction->amount, 0, ',', '.') }}
+                            </p>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                @can('update', $transaction)
+                                    <details class="relative">
+                                        <summary class="cursor-pointer rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
+                                            Edit
+                                        </summary>
+
+                                        <div class="absolute right-0 z-10 mt-2 w-80 max-w-[85vw] rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xl sm:w-96">
+                                            <h4 class="mb-4 font-semibold text-slate-900">
+                                                Edit Transaksi
+                                            </h4>
+
+                                            <form method="POST"
+                                                action="{{ route('families.transactions.update', [$family, $transaction]) }}"
+                                                class="space-y-4"
+                                                data-transaction-form>
+                                                @csrf
+                                                @method('PATCH')
+
+                                                <div>
+                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                        Jenis Transaksi
+                                                    </label>
+                                                    <select name="type" required
+                                                        data-transaction-type
+                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                                        <option value="expense" @selected($transaction->type === 'expense')>
+                                                            Pengeluaran
+                                                        </option>
+                                                        <option value="income" @selected($transaction->type === 'income')>
+                                                            Pemasukan
+                                                        </option>
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                        Kategori
+                                                    </label>
+                                                    <select name="category_id" required
+                                                        data-transaction-category
+                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                                        @foreach ($categories as $category)
+                                                            <option value="{{ $category->id }}"
+                                                                data-type="{{ $category->type }}"
+                                                                @selected($transaction->category_id === $category->id)>
+                                                                {{ $category->name }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                        Nominal (Rp)
+                                                    </label>
+                                                    <input type="number" name="amount"
+                                                        value="{{ $transaction->amount }}"
+                                                        min="0.01" step="0.01" required
+                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                                </div>
+
+                                                <div>
+                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                        Tanggal Transaksi
+                                                    </label>
+                                                    <input type="date" name="transaction_date"
+                                                        value="{{ $transaction->transaction_date->format('Y-m-d') }}"
+                                                        required
+                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                                </div>
+
+                                                <div>
+                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                        Keterangan
+                                                    </label>
+                                                    <textarea name="description" rows="2"
+                                                        maxlength="1000"
+                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ $transaction->description }}</textarea>
+                                                </div>
+
+                                                <div class="flex justify-end gap-2 pt-2">
+                                                    <button type="submit"
+                                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                                                        Simpan Perubahan
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </details>
+                                @endcan
+
+                                @can('delete', $transaction)
+                                    <form method="POST"
+                                        action="{{ route('families.transactions.destroy', [$family, $transaction]) }}"
+                                        onsubmit="return confirm('Yakin ingin menghapus transaksi ini? Tindakan ini tidak dapat dibatalkan.');">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit"
+                                            class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                @endcan
+                            </div>
+                        </div>
                     </div>
                 </article>
             @empty
@@ -237,41 +349,43 @@
     </footer>
 
     <script>
-        const typeSelect = document.getElementById('type');
-        const categorySelect = document.getElementById('category_id');
+        document.querySelectorAll('[data-transaction-form]').forEach((form) => {
+            const typeSelect = form.querySelector('[data-transaction-type]');
+            const categorySelect = form.querySelector('[data-transaction-category]');
 
-        function filterCategories() {
-            if (!typeSelect || !categorySelect) {
-                return;
-            }
-
-            const selectedType = typeSelect.value;
-            const options = Array.from(categorySelect.options);
-            let selectedOptionAvailable = false;
-
-            options.forEach((option) => {
-                if (!option.value) {
-                    option.hidden = false;
+            function filterCategories() {
+                if (!typeSelect || !categorySelect) {
                     return;
                 }
 
-                const matches = option.dataset.type === selectedType;
-                option.hidden = !matches;
+                const selectedType = typeSelect.value;
+                const options = Array.from(categorySelect.options);
+                let selectedOptionAvailable = false;
 
-                if (matches && option.selected) {
-                    selectedOptionAvailable = true;
+                options.forEach((option) => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const matches = option.dataset.type === selectedType;
+                    option.hidden = !matches;
+
+                    if (matches && option.selected) {
+                        selectedOptionAvailable = true;
+                    }
+                });
+
+                if (!selectedOptionAvailable) {
+                    categorySelect.value = '';
                 }
-            });
-
-            if (!selectedOptionAvailable) {
-                categorySelect.value = '';
             }
-        }
 
-        if (typeSelect && categorySelect) {
-            typeSelect.addEventListener('change', filterCategories);
-            filterCategories();
-        }
+            if (typeSelect && categorySelect) {
+                typeSelect.addEventListener('change', filterCategories);
+                filterCategories();
+            }
+        });
     </script>
 
 </body>

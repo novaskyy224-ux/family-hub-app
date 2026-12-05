@@ -159,106 +159,105 @@ class FamilyPolicyTest extends TestCase
         );
     }
 
+    public function test_owner_can_manage_active_admin_and_member(): void
+    {
+        $family = Family::factory()->create();
 
-public function test_owner_can_manage_active_admin_and_member(): void
-{
-    $family = Family::factory()->create();
+        $owner = User::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
 
-    $owner = User::factory()->create();
-    $admin = User::factory()->create();
-    $member = User::factory()->create();
+        FamilyMember::factory()->owner()->create([
+            'family_id' => $family->id,
+            'user_id' => $owner->id,
+        ]);
 
-    FamilyMember::factory()->owner()->create([
-        'family_id' => $family->id,
-        'user_id' => $owner->id,
-    ]);
+        $adminMembership = FamilyMember::factory()->admin()->create([
+            'family_id' => $family->id,
+            'user_id' => $admin->id,
+        ]);
 
-    $adminMembership = FamilyMember::factory()->admin()->create([
-        'family_id' => $family->id,
-        'user_id' => $admin->id,
-    ]);
+        $memberMembership = FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+        ]);
 
-    $memberMembership = FamilyMember::factory()->create([
-        'family_id' => $family->id,
-        'user_id' => $member->id,
-    ]);
+        $this->assertTrue(
+            Gate::forUser($owner)->allows('removeMember', [$family, $adminMembership])
+        );
 
-    $this->assertTrue(
-        Gate::forUser($owner)->allows('removeMember', [$family, $adminMembership])
-    );
+        $this->assertTrue(
+            Gate::forUser($owner)->allows('removeMember', [$family, $memberMembership])
+        );
 
-    $this->assertTrue(
-        Gate::forUser($owner)->allows('removeMember', [$family, $memberMembership])
-    );
+        $this->assertTrue(
+            Gate::forUser($owner)->allows('changeMemberRole', [$family, $adminMembership])
+        );
 
-    $this->assertTrue(
-        Gate::forUser($owner)->allows('changeMemberRole', [$family, $adminMembership])
-    );
+        $this->assertTrue(
+            Gate::forUser($owner)->allows('changeMemberRole', [$family, $memberMembership])
+        );
+    }
 
-    $this->assertTrue(
-        Gate::forUser($owner)->allows('changeMemberRole', [$family, $memberMembership])
-    );
-}
+    public function test_admin_can_manage_only_active_members(): void
+    {
+        $family = Family::factory()->create();
 
-public function test_admin_can_manage_only_active_members(): void
-{
-    $family = Family::factory()->create();
+        $admin = User::factory()->create();
+        $member = User::factory()->create();
+        $anotherAdmin = User::factory()->create();
 
-    $admin = User::factory()->create();
-    $member = User::factory()->create();
-    $anotherAdmin = User::factory()->create();
+        FamilyMember::factory()->admin()->create([
+            'family_id' => $family->id,
+            'user_id' => $admin->id,
+        ]);
 
-    FamilyMember::factory()->admin()->create([
-        'family_id' => $family->id,
-        'user_id' => $admin->id,
-    ]);
+        $memberMembership = FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+        ]);
 
-    $memberMembership = FamilyMember::factory()->create([
-        'family_id' => $family->id,
-        'user_id' => $member->id,
-    ]);
+        $adminMembership = FamilyMember::factory()->admin()->create([
+            'family_id' => $family->id,
+            'user_id' => $anotherAdmin->id,
+        ]);
 
-    $adminMembership = FamilyMember::factory()->admin()->create([
-        'family_id' => $family->id,
-        'user_id' => $anotherAdmin->id,
-    ]);
+        $this->assertTrue(
+            Gate::forUser($admin)->allows('removeMember', [$family, $memberMembership])
+        );
 
-    $this->assertTrue(
-        Gate::forUser($admin)->allows('removeMember', [$family, $memberMembership])
-    );
+        $this->assertFalse(
+            Gate::forUser($admin)->allows('removeMember', [$family, $adminMembership])
+        );
 
-    $this->assertFalse(
-        Gate::forUser($admin)->allows('removeMember', [$family, $adminMembership])
-    );
+        $this->assertFalse(
+            Gate::forUser($admin)->allows('changeMemberRole', [$family, $memberMembership])
+        );
+    }
 
-    $this->assertFalse(
-        Gate::forUser($admin)->allows('changeMemberRole', [$family, $memberMembership])
-    );
-}
+    public function test_member_cannot_manage_other_members(): void
+    {
+        $family = Family::factory()->create();
 
-public function test_member_cannot_manage_other_members(): void
-{
-    $family = Family::factory()->create();
+        $member = User::factory()->create();
+        $anotherMember = User::factory()->create();
 
-    $member = User::factory()->create();
-    $anotherMember = User::factory()->create();
+        FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $member->id,
+        ]);
 
-    FamilyMember::factory()->create([
-        'family_id' => $family->id,
-        'user_id' => $member->id,
-    ]);
+        $targetMembership = FamilyMember::factory()->create([
+            'family_id' => $family->id,
+            'user_id' => $anotherMember->id,
+        ]);
 
-    $targetMembership = FamilyMember::factory()->create([
-        'family_id' => $family->id,
-        'user_id' => $anotherMember->id,
-    ]);
+        $this->assertFalse(
+            Gate::forUser($member)->allows('removeMember', [$family, $targetMembership])
+        );
 
-    $this->assertFalse(
-        Gate::forUser($member)->allows('removeMember', [$family, $targetMembership])
-    );
-
-    $this->assertFalse(
-        Gate::forUser($member)->allows('changeMemberRole', [$family, $targetMembership])
-    );
-  }
+        $this->assertFalse(
+            Gate::forUser($member)->allows('changeMemberRole', [$family, $targetMembership])
+        );
+    }
 }

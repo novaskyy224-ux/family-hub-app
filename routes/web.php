@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FamilyInvitationAcceptanceController;
 use App\Http\Controllers\FamilyInvitationController;
 use App\Http\Controllers\FamilyMemberController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -69,5 +69,10 @@ Route::middleware('auth')->group(function () {
     // Family Transactions
     Route::post('/families/{family}/transactions', [TransactionController::class, 'store'])
         ->name('families.transactions.store');
-});
 
+    Route::patch('/families/{family}/transactions/{transaction}', [TransactionController::class, 'update'])
+        ->name('families.transactions.update');
+
+    Route::delete('/families/{family}/transactions/{transaction}', [TransactionController::class, 'destroy'])
+        ->name('families.transactions.destroy');
+});

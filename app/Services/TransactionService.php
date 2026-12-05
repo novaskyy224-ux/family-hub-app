@@ -68,4 +68,41 @@ class TransactionService
             ]);
         });
     }
+
+    /**
+     * Update an existing transaction while preserving its ownership.
+     */
+    public function update(
+        Transaction $transaction,
+        FinanceCategory $category,
+        array $data
+    ): Transaction {
+        if ($category->family_id !== $transaction->family_id) {
+            throw ValidationException::withMessages([
+                'category_id' => 'Kategori transaksi bukan milik keluarga ini.',
+            ]);
+        }
+
+        if ($category->type !== ($data['type'] ?? null)) {
+            throw ValidationException::withMessages([
+                'type' => 'Jenis transaksi harus sesuai dengan jenis kategori.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $transaction,
+            $category,
+            $data
+        ): Transaction {
+            $transaction->update([
+                'category_id' => $category->id,
+                'type' => $data['type'],
+                'amount' => $data['amount'],
+                'description' => $data['description'] ?? null,
+                'transaction_date' => $data['transaction_date'],
+            ]);
+
+            return $transaction->refresh();
+        });
+    }
 }
