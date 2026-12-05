@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FamilyInvitationAcceptanceController;
 use App\Http\Controllers\FamilyInvitationController;
@@ -61,6 +62,9 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('/families/{family}/members/{member}/role', [FamilyMemberController::class, 'updateRole'])
         ->name('families.members.update-role');
+
+    // Family Finance
+    Route::get('/families/{family}/finance', [FinanceController::class, 'index'])->name('families.finance.index');
 
     // Family Transactions
     Route::post('/families/{family}/transactions', [TransactionController::class, 'store'])

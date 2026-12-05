@@ -24,7 +24,21 @@ class FamilyService
                 'joined_at' => now(),
             ]);
 
-            return $family->load('members');
+            $family->financeCategories()->createMany([
+                [
+                    'name' => 'Pemasukan',
+                    'type' => 'income',
+                ],
+                [
+                    'name' => 'Pengeluaran',
+                    'type' => 'expense',
+                ],
+            ]);
+
+            return $family->load([
+                'members',
+                'financeCategories',
+            ]);
         });
     }
 }

@@ -105,6 +105,13 @@
                         </span>
                     </div>
 
+                    <div class="mt-5">
+                        <a href="{{ route('families.finance.index', $membership->family) }}"
+                            class="inline-flex items-center justify-center rounded-xl bg-indigo-50 px-5 py-3 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100">
+                            Kelola Keuangan
+                        </a>
+                    </div>
+
                     {{-- Family Members --}}
                     <div class="mt-6 border-t border-gray-100 pt-5">
                     <div class="flex items-center justify-between">

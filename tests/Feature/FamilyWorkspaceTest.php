@@ -61,6 +61,42 @@ class FamilyWorkspaceTest extends TestCase
         );
     }
 
+    public function test_new_family_workspace_has_default_income_category(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('families.store'), [
+            'name' => 'Eko Family',
+            'description' => 'Keluarga harmonis.',
+        ]);
+
+        $family = Family::where('name', 'Eko Family')->firstOrFail();
+
+        $this->assertDatabaseHas('finance_categories', [
+            'family_id' => $family->id,
+            'name' => 'Pemasukan',
+            'type' => 'income',
+        ]);
+    }
+
+    public function test_new_family_workspace_has_default_expense_category(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('families.store'), [
+            'name' => 'Eko Family',
+            'description' => 'Keluarga harmonis.',
+        ]);
+
+        $family = Family::where('name', 'Eko Family')->firstOrFail();
+
+        $this->assertDatabaseHas('finance_categories', [
+            'family_id' => $family->id,
+            'name' => 'Pengeluaran',
+            'type' => 'expense',
+        ]);
+    }
+
     public function test_dashboard_displays_active_family_workspace(): void
     {
         $user = User::factory()->create();

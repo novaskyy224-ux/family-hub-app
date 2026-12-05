@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keuangan Keluarga - FamilyHub</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+            <a href="{{ route('dashboard') }}" class="text-xl font-bold text-indigo-600">
+                FamilyHub
+            </a>
+
+            <a href="{{ route('dashboard') }}"
+                class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
+                Kembali ke Dashboard
+            </a>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-6 py-10">
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-8">
+            <p class="text-sm font-medium text-indigo-600">
+                Workspace Keluarga
+            </p>
+
+            <h1 class="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+                Keuangan {{ $family->name }}
+            </h1>
+
+            <p class="mt-3 text-sm leading-6 text-slate-500">
+                Catat pemasukan dan pengeluaran agar pengelolaan keuangan keluarga lebih terorganisasi.
+            </p>
+
+            <div class="mt-5 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-800">
+                @if ($family->finance_visibility === 'all_members')
+                    Semua anggota aktif dapat melihat seluruh transaksi keluarga.
+                @elseif (in_array($membership->role, ['owner', 'admin'], true))
+                    Mode admin only: Anda dapat melihat seluruh transaksi keluarga.
+                @else
+                    Mode admin only: Anda hanya dapat melihat transaksi yang Anda catat sendiri.
+                @endif
+            </div>
+        </section>
+
+        @if (session('status'))
+            <div class="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700"
+                role="status">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                role="alert">
+                <p class="font-semibold">Transaksi belum berhasil disimpan.</p>
+                <ul class="mt-2 list-inside list-disc">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="mb-6">
+                <h2 class="text-xl font-bold text-slate-900">
+                    Tambah Transaksi
+                </h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Masukkan informasi pemasukan atau pengeluaran keluarga.
+                </p>
+            </div>
+
+            @if ($categories->isNotEmpty())
+                <form method="POST"
+                    action="{{ route('families.transactions.store', $family) }}"
+                    class="space-y-5">
+                    @csrf
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="type" class="mb-2 block text-sm font-medium text-slate-700">
+                                Jenis Transaksi
+                            </label>
+                            <select id="type" name="type" required
+                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <option value="expense" @selected(old('type', 'expense') === 'expense')>
+                                    Pengeluaran
+                                </option>
+                                <option value="income" @selected(old('type') === 'income')>
+                                    Pemasukan
+                                </option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="category_id" class="mb-2 block text-sm font-medium text-slate-700">
+                                Kategori
+                            </label>
+                            <select id="category_id" name="category_id" required
+                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <option value="">Pilih kategori</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}"
+                                        data-type="{{ $category->type }}"
+                                        @selected((string) old('category_id') === (string) $category->id)>
+                                        {{ $category->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="amount" class="mb-2 block text-sm font-medium text-slate-700">
+                                Nominal (Rp)
+                            </label>
+                            <input id="amount" type="number" name="amount"
+                                value="{{ old('amount') }}"
+                                min="0.01" step="0.01" required
+                                placeholder="Contoh: 150000"
+                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+
+                        <div>
+                            <label for="transaction_date" class="mb-2 block text-sm font-medium text-slate-700">
+                                Tanggal Transaksi
+                            </label>
+                            <input id="transaction_date" type="date" name="transaction_date"
+                                value="{{ old('transaction_date', now()->toDateString()) }}"
+                                required
+                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="description" class="mb-2 block text-sm font-medium text-slate-700">
+                            Keterangan <span class="font-normal text-slate-400">(Opsional)</span>
+                        </label>
+                        <textarea id="description" name="description" rows="3"
+                            maxlength="1000"
+                            placeholder="Contoh: Belanja kebutuhan dapur."
+                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('description') }}</textarea>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit"
+                            class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                            Simpan Transaksi
+                        </button>
+                    </div>
+                </form>
+            @else
+                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+                    <h3 class="font-semibold text-slate-800">
+                        Kategori Belum Tersedia
+                    </h3>
+                    <p class="mt-2 text-sm leading-6 text-slate-500">
+                        Workspace ini belum memiliki kategori keuangan. Kategori Pemasukan dan Pengeluaran perlu disediakan sebelum transaksi dapat dicatat.
+                    </p>
+                </div>
+            @endif
+        </section>
+
+        <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="mb-6">
+                <h2 class="text-xl font-bold text-slate-900">
+                    Riwayat Transaksi
+                </h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Daftar transaksi yang dapat Anda akses.
+                </p>
+            </div>
+
+            @forelse ($transactions as $transaction)
+                <article class="border-b border-slate-100 py-5 last:border-0">
+                    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="font-semibold text-slate-900">
+                                    {{ $transaction->category->name }}
+                                </h3>
+
+                                @if ($transaction->type === 'income')
+                                    <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                                        Pemasukan
+                                    </span>
+                                @else
+                                    <span class="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
+                                        Pengeluaran
+                                    </span>
+                                @endif
+                            </div>
+
+                            <p class="mt-2 text-sm text-slate-500">
+                                {{ $transaction->description ?: 'Tidak ada keterangan.' }}
+                            </p>
+
+                            <p class="mt-2 text-xs text-slate-400">
+                                {{ $transaction->transaction_date->format('d M Y') }}
+                                &middot;
+                                Dicatat oleh {{ $transaction->creator->name }}
+                            </p>
+                        </div>
+
+                        <p class="text-base font-bold tabular-nums {{ $transaction->type === 'income' ? 'text-green-600' : 'text-red-600' }}">
+                            {{ $transaction->type === 'income' ? '+' : '-' }}Rp{{ number_format((float) $transaction->amount, 0, ',', '.') }}
+                        </p>
+                    </div>
+                </article>
+            @empty
+                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
+                    <h3 class="font-semibold text-slate-800">
+                        Belum Ada Transaksi
+                    </h3>
+                    <p class="mt-2 text-sm text-slate-500">
+                        Transaksi yang berhasil dicatat akan muncul di sini.
+                    </p>
+                </div>
+            @endforelse
+
+            @if ($transactions->hasPages())
+                <div class="mt-6 border-t border-slate-100 pt-5">
+                    {{ $transactions->links() }}
+                </div>
+            @endif
+        </section>
+
+    </main>
+
+    <footer class="py-8 text-center text-xs text-slate-400">
+        FamilyHub &mdash; One Family. One Space. Better Together.
+    </footer>
+
+    <script>
+        const typeSelect = document.getElementById('type');
+        const categorySelect = document.getElementById('category_id');
+
+        function filterCategories() {
+            if (!typeSelect || !categorySelect) {
+                return;
+            }
+
+            const selectedType = typeSelect.value;
+            const options = Array.from(categorySelect.options);
+            let selectedOptionAvailable = false;
+
+            options.forEach((option) => {
+                if (!option.value) {
+                    option.hidden = false;
+                    return;
+                }
+
+                const matches = option.dataset.type === selectedType;
+                option.hidden = !matches;
+
+                if (matches && option.selected) {
+                    selectedOptionAvailable = true;
+                }
+            });
+
+            if (!selectedOptionAvailable) {
+                categorySelect.value = '';
+            }
+        }
+
+        if (typeSelect && categorySelect) {
+            typeSelect.addEventListener('change', filterCategories);
+            filterCategories();
+        }
+    </script>
+
+</body>
+</html>
