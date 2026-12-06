@@ -23,13 +23,42 @@ class FinanceController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
-        $transactions = $family->transactions()
-            ->with(['category', 'creator'])
+        $restrictToOwnTransactions =
+            $family->finance_visibility === 'admin_only'
+            && ! in_array($membership->role, ['owner', 'admin'], true);
+
+        $visibleTransactions = $family->transactions()
             ->when(
-                $family->finance_visibility === 'admin_only'
-                    && ! in_array($membership->role, ['owner', 'admin'], true),
+                $restrictToOwnTransactions,
                 fn ($query) => $query->where('created_by', $user->id)
+            );
+
+        // Calculate totals using the same visibility rules as transaction history.
+        $financeSummary = (clone $visibleTransactions)
+            ->selectRaw(
+                '
+                    COALESCE(SUM(
+                        CASE WHEN type = ? THEN amount ELSE 0 END
+                    ), 0) AS total_income,
+
+                    COALESCE(SUM(
+                        CASE WHEN type = ? THEN amount ELSE 0 END
+                    ), 0) AS total_expense,
+
+                    COALESCE(SUM(
+                        CASE
+                            WHEN type = ? THEN amount
+                            WHEN type = ? THEN -amount
+                            ELSE 0
+                        END
+                    ), 0) AS net_balance
+                ',
+                ['income', 'expense', 'income', 'expense']
             )
+            ->first();
+
+        $transactions = (clone $visibleTransactions)
+            ->with(['category', 'creator'])
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
             ->paginate(10);
@@ -43,7 +72,8 @@ class FinanceController extends Controller
             'family',
             'membership',
             'transactions',
-            'categories'
+            'categories',
+            'financeSummary'
         ));
     }
 }

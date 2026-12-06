@@ -25,6 +25,9 @@ class FinancePageTest extends TestCase
         $response->assertSee('Keuangan '.$context['family']->name);
         $response->assertSee('Tambah Transaksi');
         $response->assertSee('Riwayat Transaksi');
+        $response->assertSee('Total Pemasukan');
+        $response->assertSee('Total Pengeluaran');
+        $response->assertSee('Saldo Bersih');
     }
 
     public function test_member_only_sees_own_transactions_with_admin_only_visibility(): void
@@ -123,6 +126,153 @@ class FinancePageTest extends TestCase
         $response->assertSee('TRANSAKSI_MILIK_ANGGOTA_LAIN');
     }
 
+    public function test_member_summary_only_counts_own_transactions_with_admin_only_visibility(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Pemasukan pribadi',
+            'income',
+            100000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Pengeluaran pribadi',
+            'expense',
+            25000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['otherMember'],
+            'Pemasukan anggota lain',
+            'income',
+            900000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['otherMember'],
+            'Pengeluaran anggota lain',
+            'expense',
+            50000
+        );
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Rp100.000');
+        $response->assertSee('Rp25.000');
+        $response->assertSee('Rp75.000');
+        $response->assertDontSee('Rp900.000');
+    }
+
+    public function test_owner_summary_counts_all_family_transactions_with_admin_only_visibility(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Pemasukan member',
+            'income',
+            100000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['otherMember'],
+            'Pemasukan anggota lain',
+            'income',
+            900000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Pengeluaran member',
+            'expense',
+            25000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['otherMember'],
+            'Pengeluaran anggota lain',
+            'expense',
+            50000
+        );
+
+        $response = $this->actingAs($context['owner'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Rp1.000.000');
+        $response->assertSee('Rp75.000');
+        $response->assertSee('Rp925.000');
+    }
+
+    public function test_member_summary_counts_all_family_transactions_with_all_members_visibility(): void
+    {
+        $context = $this->createFinanceContext('all_members');
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Pemasukan member',
+            'income',
+            100000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['otherMember'],
+            'Pemasukan anggota lain',
+            'income',
+            900000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Pengeluaran member',
+            'expense',
+            25000
+        );
+
+        $this->createTransaction(
+            $context,
+            $context['otherMember'],
+            'Pengeluaran anggota lain',
+            'expense',
+            50000
+        );
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Rp1.000.000');
+        $response->assertSee('Rp75.000');
+        $response->assertSee('Rp925.000');
+    }
+
+    public function test_finance_summary_displays_zero_when_no_transactions_exist(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Rp0', false);
+    }
+
     public function test_non_member_cannot_access_finance_page(): void
     {
         $context = $this->createFinanceContext();
@@ -162,7 +312,11 @@ class FinancePageTest extends TestCase
         $member = $this->addMember($family, 'member');
         $otherMember = $this->addMember($family, 'member');
 
-        $category = FinanceCategory::factory()->expense()->create([
+        $expenseCategory = FinanceCategory::factory()->expense()->create([
+            'family_id' => $family->id,
+        ]);
+
+        $incomeCategory = FinanceCategory::factory()->income()->create([
             'family_id' => $family->id,
         ]);
 
@@ -172,7 +326,8 @@ class FinancePageTest extends TestCase
             'admin',
             'member',
             'otherMember',
-            'category'
+            'expenseCategory',
+            'incomeCategory'
         );
     }
 
@@ -193,13 +348,20 @@ class FinancePageTest extends TestCase
     private function createTransaction(
         array $context,
         User $creator,
-        string $description
+        string $description,
+        string $type = 'expense',
+        int $amount = 10000
     ): Transaction {
+        $category = $type === 'income'
+            ? $context['incomeCategory']
+            : $context['expenseCategory'];
+
         return Transaction::factory()->create([
             'family_id' => $context['family']->id,
-            'category_id' => $context['category']->id,
+            'category_id' => $category->id,
             'created_by' => $creator->id,
-            'type' => 'expense',
+            'type' => $type,
+            'amount' => $amount,
             'description' => $description,
         ]);
     }

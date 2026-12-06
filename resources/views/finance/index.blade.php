@@ -66,6 +66,47 @@
             </div>
         @endif
 
+
+        {{-- Finance Summary --}}
+        <section class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <article class="rounded-2xl border border-green-100 bg-white p-6 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">
+                    Total Pemasukan
+                </p>
+                <p class="mt-3 text-2xl font-bold tabular-nums text-green-600">
+                    Rp{{ number_format((float) $financeSummary->total_income, 0, ',', '.') }}
+                </p>
+                <p class="mt-2 text-xs text-slate-400">
+                    Akumulasi pemasukan yang dapat Anda akses
+                </p>
+            </article>
+
+            <article class="rounded-2xl border border-red-100 bg-white p-6 shadow-sm">
+                <p class="text-sm font-medium text-slate-500">
+                    Total Pengeluaran
+                </p>
+                <p class="mt-3 text-2xl font-bold tabular-nums text-red-600">
+                    Rp{{ number_format((float) $financeSummary->total_expense, 0, ',', '.') }}
+                </p>
+                <p class="mt-2 text-xs text-slate-400">
+                    Akumulasi pengeluaran yang dapat Anda akses
+                </p>
+            </article>
+
+            <article class="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm sm:col-span-2 lg:col-span-1">
+                <p class="text-sm font-medium text-slate-500">
+                    Saldo Bersih
+                </p>
+                <p class="mt-3 text-2xl font-bold tabular-nums text-indigo-600">
+                    Rp{{ number_format((float) $financeSummary->net_balance, 0, ',', '.') }}
+                </p>
+                <p class="mt-2 text-xs text-slate-400">
+                    Pemasukan dikurangi pengeluaran
+                </p>
+            </article>
+        </section>
+
+
         <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-6">
                 <h2 class="text-xl font-bold text-slate-900">
