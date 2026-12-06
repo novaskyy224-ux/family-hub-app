@@ -67,8 +67,85 @@
         @endif
 
 
+
+        {{-- Finance Date Range Filter --}}
+        <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="mb-5">
+                <h2 class="text-lg font-bold text-slate-900">
+                    Filter Periode Transaksi
+                </h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Pilih rentang tanggal untuk melihat transaksi dan ringkasan keuangan.
+                </p>
+            </div>
+
+            <form method="GET"
+                action="{{ route('families.finance.index', $family) }}"
+                class="space-y-5">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="date_from" class="mb-2 block text-sm font-medium text-slate-700">
+                            Tanggal Mulai
+                        </label>
+                        <input
+                            id="date_from"
+                            type="date"
+                            name="date_from"
+                            value="{{ $dateFrom }}"
+                            max="{{ $dateTo ?: '' }}"
+                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+
+                    <div>
+                        <label for="date_to" class="mb-2 block text-sm font-medium text-slate-700">
+                            Tanggal Akhir
+                        </label>
+                        <input
+                            id="date_to"
+                            type="date"
+                            name="date_to"
+                            value="{{ $dateTo }}"
+                            min="{{ $dateFrom ?: '' }}"
+                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-3">
+                    <a href="{{ route('families.finance.index', $family) }}"
+                        class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                        Reset Filter
+                    </a>
+
+                    <button type="submit"
+                        class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        Terapkan Filter
+                    </button>
+                </div>
+            </form>
+
+            @if ($dateFrom || $dateTo)
+                <div class="mt-5 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-800">
+                    Menampilkan transaksi
+                    @if ($dateFrom)
+                        mulai {{ \Carbon\Carbon::parse($dateFrom)->format('d M Y') }}
+                    @endif
+
+                    @if ($dateFrom && $dateTo)
+                        sampai
+                    @elseif (! $dateFrom && $dateTo)
+                        sampai
+                    @endif
+
+                    @if ($dateTo)
+                        {{ \Carbon\Carbon::parse($dateTo)->format('d M Y') }}
+                    @endif
+                </div>
+            @endif
+        </section>
+
         {{-- Finance Summary --}}
         <section class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
             <article class="rounded-2xl border border-green-100 bg-white p-6 shadow-sm">
                 <p class="text-sm font-medium text-slate-500">
                     Total Pemasukan

@@ -16,6 +16,22 @@ class FinanceController extends Controller
     {
         Gate::authorize('view', $family);
 
+        $validated = $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after_or_equal:date_from',
+            ],
+        ], [
+            'date_from.date_format' => 'Format tanggal mulai tidak valid.',
+            'date_to.date_format' => 'Format tanggal akhir tidak valid.',
+            'date_to.after_or_equal' => 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai.',
+        ]);
+
+        $dateFrom = $validated['date_from'] ?? null;
+        $dateTo = $validated['date_to'] ?? null;
+
         $user = $request->user();
 
         $membership = $user->familyMemberships()
@@ -31,9 +47,17 @@ class FinanceController extends Controller
             ->when(
                 $restrictToOwnTransactions,
                 fn ($query) => $query->where('created_by', $user->id)
+            )
+            ->when(
+                $dateFrom,
+                fn ($query) => $query->whereDate('transaction_date', '>=', $dateFrom)
+            )
+            ->when(
+                $dateTo,
+                fn ($query) => $query->whereDate('transaction_date', '<=', $dateTo)
             );
 
-        // Calculate totals using the same visibility rules as transaction history.
+        // Calculate totals using the same visibility and date filters as history.
         $financeSummary = (clone $visibleTransactions)
             ->selectRaw(
                 '
@@ -61,7 +85,8 @@ class FinanceController extends Controller
             ->with(['category', 'creator'])
             ->orderByDesc('transaction_date')
             ->orderByDesc('id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $categories = $family->financeCategories()
             ->orderBy('type')
@@ -73,7 +98,9 @@ class FinanceController extends Controller
             'membership',
             'transactions',
             'categories',
-            'financeSummary'
+            'financeSummary',
+            'dateFrom',
+            'dateTo'
         ));
     }
 }
