@@ -183,7 +183,96 @@
             </article>
         </section>
 
+        {{-- Category Summary --}}
+        <section class="mt-8 grid gap-6 lg:grid-cols-2">
 
+            {{-- Income Category Summary --}}
+            <article class="rounded-2xl border border-green-100 bg-white p-6 shadow-sm">
+                <div class="mb-5">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-green-50 text-green-600">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-5 w-5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 19V5m-7 7 7-7 7 7" />
+                            </svg>
+                        </span>
+                        <h2 class="text-lg font-bold text-slate-900">
+                            Ringkasan Pemasukan
+                        </h2>
+                    </div>
+                    <p class="mt-2 text-sm text-slate-500">
+                        Total pemasukan berdasarkan kategori.
+                    </p>
+                </div>
+
+                @forelse ($incomeCategorySummary as $item)
+                    <div class="flex items-center justify-between gap-4 border-b border-slate-100 py-4 last:border-0">
+                        <p class="text-sm font-medium text-slate-700">
+                            {{ $item->category_name }}
+                        </p>
+                        <p class="text-sm font-bold tabular-nums text-green-600">
+                            Rp{{ number_format((float) $item->total, 0, ',', '.') }}
+                        </p>
+                    </div>
+                @empty
+                    <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center">
+                        <p class="text-sm text-slate-500">
+                            Belum ada pemasukan pada periode ini.
+                        </p>
+                    </div>
+                @endforelse
+            </article>
+
+            {{-- Expense Category Summary --}}
+            <article class="rounded-2xl border border-red-100 bg-white p-6 shadow-sm">
+                <div class="mb-5">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-5 w-5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M12 5v14m7-7-7 7-7-7" />
+                            </svg>
+                        </span>
+                        <h2 class="text-lg font-bold text-slate-900">
+                            Ringkasan Pengeluaran
+                        </h2>
+                    </div>
+                    <p class="mt-2 text-sm text-slate-500">
+                        Total pengeluaran berdasarkan kategori.
+                    </p>
+                </div>
+
+                @forelse ($expenseCategorySummary as $item)
+                    <div class="flex items-center justify-between gap-4 border-b border-slate-100 py-4 last:border-0">
+                        <p class="text-sm font-medium text-slate-700">
+                            {{ $item->category_name }}
+                        </p>
+                        <p class="text-sm font-bold tabular-nums text-red-600">
+                            Rp{{ number_format((float) $item->total, 0, ',', '.') }}
+                        </p>
+                    </div>
+                @empty
+                    <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center">
+                        <p class="text-sm text-slate-500">
+                            Belum ada pengeluaran pada periode ini.
+                        </p>
+                    </div>
+                @endforelse
+            </article>
+
+        </section>
+
+        {{-- Add Transaction --}}
         <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-6">
                 <h2 class="text-xl font-bold text-slate-900">

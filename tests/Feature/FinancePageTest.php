@@ -270,6 +270,221 @@ class FinancePageTest extends TestCase
         $response->assertSessionHasErrors('date_from');
     }
 
+    public function test_finance_page_displays_income_totals_grouped_by_category(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $salaryCategory = FinanceCategory::factory()->income()->create([
+            'family_id' => $context['family']->id,
+            'name' => 'Gaji',
+        ]);
+
+        $bonusCategory = FinanceCategory::factory()->income()->create([
+            'family_id' => $context['family']->id,
+            'name' => 'Bonus',
+        ]);
+
+        Transaction::factory()->create([
+            'family_id' => $context['family']->id,
+            'category_id' => $salaryCategory->id,
+            'created_by' => $context['member']->id,
+            'type' => 'income',
+            'amount' => 500000,
+        ]);
+
+        Transaction::factory()->create([
+            'family_id' => $context['family']->id,
+            'category_id' => $salaryCategory->id,
+            'created_by' => $context['member']->id,
+            'type' => 'income',
+            'amount' => 100000,
+        ]);
+
+        Transaction::factory()->create([
+            'family_id' => $context['family']->id,
+            'category_id' => $bonusCategory->id,
+            'created_by' => $context['member']->id,
+            'type' => 'income',
+            'amount' => 200000,
+        ]);
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertViewHas('incomeCategorySummary', function ($summary) {
+            return $summary->contains(
+                fn ($item) => $item->category_name === 'Gaji'
+                    && (float) $item->total === 600000.0
+            ) && $summary->contains(
+                fn ($item) => $item->category_name === 'Bonus'
+                    && (float) $item->total === 200000.0
+            );
+        });
+    }
+
+    public function test_finance_page_displays_expense_totals_grouped_by_category(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $foodCategory = FinanceCategory::factory()->expense()->create([
+            'family_id' => $context['family']->id,
+            'name' => 'Kebutuhan Dapur',
+        ]);
+
+        $transportCategory = FinanceCategory::factory()->expense()->create([
+            'family_id' => $context['family']->id,
+            'name' => 'Transportasi',
+        ]);
+
+        foreach ([100000, 50000] as $amount) {
+            Transaction::factory()->create([
+                'family_id' => $context['family']->id,
+                'category_id' => $foodCategory->id,
+                'created_by' => $context['member']->id,
+                'type' => 'expense',
+                'amount' => $amount,
+            ]);
+        }
+
+        Transaction::factory()->create([
+            'family_id' => $context['family']->id,
+            'category_id' => $transportCategory->id,
+            'created_by' => $context['member']->id,
+            'type' => 'expense',
+            'amount' => 75000,
+        ]);
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertViewHas('expenseCategorySummary', function ($summary) {
+            return $summary->contains(
+                fn ($item) => $item->category_name === 'Kebutuhan Dapur'
+                    && (float) $item->total === 150000.0
+            ) && $summary->contains(
+                fn ($item) => $item->category_name === 'Transportasi'
+                    && (float) $item->total === 75000.0
+            );
+        });
+    }
+
+    public function test_category_summary_respects_date_range_filter(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $category = $context['incomeCategory'];
+
+        foreach ([
+            ['amount' => 100000, 'date' => '2026-11-30'],
+            ['amount' => 200000, 'date' => '2026-12-05'],
+            ['amount' => 300000, 'date' => '2026-12-10'],
+            ['amount' => 400000, 'date' => '2026-12-15'],
+        ] as $transaction) {
+            Transaction::factory()->create([
+                'family_id' => $context['family']->id,
+                'category_id' => $category->id,
+                'created_by' => $context['member']->id,
+                'type' => 'income',
+                'amount' => $transaction['amount'],
+                'transaction_date' => $transaction['date'],
+            ]);
+        }
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', [
+                'family' => $context['family'],
+                'date_from' => '2026-12-01',
+                'date_to' => '2026-12-10',
+            ]));
+
+        $response->assertOk();
+        $response->assertViewHas('incomeCategorySummary', function ($summary) {
+            return $summary->contains(
+                fn ($item) => (float) $item->total === 500000.0
+            );
+        });
+    }
+
+    public function test_member_category_summary_only_counts_own_transactions_with_admin_only_visibility(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $category = $context['incomeCategory'];
+
+        foreach ([
+            ['creator' => $context['member'], 'amount' => 100000],
+            ['creator' => $context['otherMember'], 'amount' => 900000],
+        ] as $transaction) {
+            Transaction::factory()->create([
+                'family_id' => $context['family']->id,
+                'category_id' => $category->id,
+                'created_by' => $transaction['creator']->id,
+                'type' => 'income',
+                'amount' => $transaction['amount'],
+            ]);
+        }
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertViewHas('incomeCategorySummary', function ($summary) {
+            return $summary->sum('total') == 100000;
+        });
+    }
+
+    public function test_category_summary_counts_all_transactions_with_all_members_visibility(): void
+    {
+        $context = $this->createFinanceContext('all_members');
+
+        $category = $context['incomeCategory'];
+
+        foreach ([
+            ['creator' => $context['member'], 'amount' => 100000],
+            ['creator' => $context['otherMember'], 'amount' => 900000],
+        ] as $transaction) {
+            Transaction::factory()->create([
+                'family_id' => $context['family']->id,
+                'category_id' => $category->id,
+                'created_by' => $transaction['creator']->id,
+                'type' => 'income',
+                'amount' => $transaction['amount'],
+            ]);
+        }
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertViewHas('incomeCategorySummary', function ($summary) {
+            return $summary->sum('total') == 1000000;
+        });
+    }
+
+    public function test_categories_without_transactions_are_not_in_category_summary(): void
+    {
+        $context = $this->createFinanceContext();
+
+        FinanceCategory::factory()->income()->create([
+            'family_id' => $context['family']->id,
+            'name' => 'Kategori Tanpa Transaksi',
+        ]);
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertViewHas('incomeCategorySummary', function ($summary) {
+            return $summary->isEmpty();
+        });
+
+        $response->assertViewHas('expenseCategorySummary', function ($summary) {
+            return $summary->isEmpty();
+        });
+    }
+
     public function test_non_member_cannot_access_finance_page(): void
     {
         $context = $this->createFinanceContext();

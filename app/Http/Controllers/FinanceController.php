@@ -81,6 +81,48 @@ class FinanceController extends Controller
             )
             ->first();
 
+        // Group visible income transactions by category.
+        $incomeCategorySummary = (clone $visibleTransactions)
+            ->join(
+                'finance_categories',
+                'transactions.category_id',
+                '=',
+                'finance_categories.id'
+            )
+            ->where('transactions.type', 'income')
+            ->select([
+                'finance_categories.id as category_id',
+                'finance_categories.name as category_name',
+            ])
+            ->selectRaw('SUM(transactions.amount) AS total')
+            ->groupBy(
+                'finance_categories.id',
+                'finance_categories.name'
+            )
+            ->orderBy('finance_categories.name')
+            ->get();
+
+        // Group visible expense transactions by category.
+        $expenseCategorySummary = (clone $visibleTransactions)
+            ->join(
+                'finance_categories',
+                'transactions.category_id',
+                '=',
+                'finance_categories.id'
+            )
+            ->where('transactions.type', 'expense')
+            ->select([
+                'finance_categories.id as category_id',
+                'finance_categories.name as category_name',
+            ])
+            ->selectRaw('SUM(transactions.amount) AS total')
+            ->groupBy(
+                'finance_categories.id',
+                'finance_categories.name'
+            )
+            ->orderBy('finance_categories.name')
+            ->get();
+
         $transactions = (clone $visibleTransactions)
             ->with(['category', 'creator'])
             ->orderByDesc('transaction_date')
@@ -99,6 +141,8 @@ class FinanceController extends Controller
             'transactions',
             'categories',
             'financeSummary',
+            'incomeCategorySummary',
+            'expenseCategorySummary',
             'dateFrom',
             'dateTo'
         ));
