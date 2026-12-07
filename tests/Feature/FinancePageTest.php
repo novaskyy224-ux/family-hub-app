@@ -485,6 +485,68 @@ class FinancePageTest extends TestCase
         });
     }
 
+    public function test_transaction_history_displays_structured_transaction_information(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Belanja kebutuhan dapur mingguan',
+            'expense',
+            150000,
+            '2026-12-05'
+        );
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Riwayat Transaksi');
+        $response->assertSee('Belanja kebutuhan dapur mingguan');
+        $response->assertSee('Dicatat oleh');
+        $response->assertSee('05 Dec 2026');
+        $response->assertSee('-Rp150.000');
+        $response->assertSee('Pengeluaran');
+    }
+
+    public function test_transaction_history_does_not_repeat_transaction_type_when_category_name_matches(): void
+    {
+        $context = $this->createFinanceContext();
+        $context['incomeCategory']->update(['name' => 'Pemasukan']);
+
+        $this->createTransaction(
+            $context,
+            $context['member'],
+            'Gaji bulanan',
+            'income',
+            500000,
+            '2026-12-05'
+        );
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Pemasukan');
+        $response->assertDontSee(
+            'rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700',
+            false
+        );
+    }
+
+    public function test_transaction_history_displays_empty_state_when_no_transactions_exist(): void
+    {
+        $context = $this->createFinanceContext();
+
+        $response = $this->actingAs($context['member'])
+            ->get(route('families.finance.index', $context['family']));
+
+        $response->assertOk();
+        $response->assertSee('Belum Ada Transaksi');
+        $response->assertSee('Transaksi yang berhasil dicatat akan muncul di sini.');
+    }
+
     public function test_non_member_cannot_access_finance_page(): void
     {
         $context = $this->createFinanceContext();

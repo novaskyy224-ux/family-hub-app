@@ -376,164 +376,202 @@
             @endif
         </section>
 
+        {{-- Finance Transaction History --}}
         <section class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="mb-6">
-                <h2 class="text-xl font-bold text-slate-900">
-                    Riwayat Transaksi
-                </h2>
-                <p class="mt-1 text-sm text-slate-500">
-                    Daftar transaksi yang dapat Anda akses.
-                </p>
+            {{-- Section Header --}}
+            <div class="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">
+                        Riwayat Transaksi
+                    </h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Daftar transaksi yang dapat Anda akses.
+                    </p>
+                </div>
+
+                <span class="inline-flex w-fit items-center rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                    {{ $transactions->total() }} transaksi
+                </span>
             </div>
 
+            {{-- Transaction List --}}
             @forelse ($transactions as $transaction)
-                <article class="border-b border-slate-100 py-5 last:border-0">
-                    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                        <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="font-semibold text-slate-900">
-                                    {{ $transaction->category->name }}
-                                </h3>
+                <article class="mb-4 rounded-xl border border-slate-200 border-l-4 p-4 transition hover:shadow-sm last:mb-0 sm:p-5 {{ $transaction->type === 'income' ? 'border-l-green-500' : 'border-l-red-500' }}">
+                    <div class="flex flex-col gap-4">
+                        {{-- Transaction Information --}}
+                        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-semibold text-slate-900">
+                                        {{ $transaction->category->name }}
+                                    </h3>
 
-                                @if ($transaction->type === 'income')
-                                    <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                                        Pemasukan
+                                    @if ($transaction->category->name !== ($transaction->type === 'income' ? 'Pemasukan' : 'Pengeluaran'))
+                                        @if ($transaction->type === 'income')
+                                            <span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                                                Pemasukan
+                                            </span>
+                                        @else
+                                            <span class="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
+                                                Pengeluaran
+                                            </span>
+                                        @endif
+                                    @endif
+                                </div>
+
+                                <p class="mt-2 break-words text-sm text-slate-600">
+                                    {{ $transaction->description ?: 'Tidak ada keterangan.' }}
+                                </p>
+
+                                <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-slate-500">
+                                    <span class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
+                                        {{ $transaction->transaction_date->format('d M Y') }}
+                                        <span aria-hidden="true">&middot;</span>
                                     </span>
-                                @else
-                                    <span class="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
-                                        Pengeluaran
+                                    <span class="min-w-0">
+                                        Dicatat oleh {{ $transaction->creator->name }}
                                     </span>
-                                @endif
+                                </div>
                             </div>
 
-                            <p class="mt-2 text-sm text-slate-500">
-                                {{ $transaction->description ?: 'Tidak ada keterangan.' }}
-                            </p>
-
-                            <p class="mt-2 text-xs text-slate-400">
-                                {{ $transaction->transaction_date->format('d M Y') }}
-                                &middot;
-                                Dicatat oleh {{ $transaction->creator->name }}
-                            </p>
+                            {{-- Transaction Amount --}}
+                            <div class="shrink-0 sm:text-right">
+                                <p class="text-lg font-bold tabular-nums {{ $transaction->type === 'income' ? 'text-green-600' : 'text-red-600' }}">
+                                    {{ $transaction->type === 'income' ? '+' : '-' }}Rp{{ number_format((float) $transaction->amount, 0, ',', '.') }}
+                                </p>
+                                <p class="mt-1 text-xs text-slate-400">
+                                    Nominal transaksi
+                                </p>
+                            </div>
                         </div>
 
-                        <div class="flex flex-col items-start gap-3 sm:items-end">
-                            <p class="text-base font-bold tabular-nums {{ $transaction->type === 'income' ? 'text-green-600' : 'text-red-600' }}">
-                                {{ $transaction->type === 'income' ? '+' : '-' }}Rp{{ number_format((float) $transaction->amount, 0, ',', '.') }}
-                            </p>
+                        {{-- Transaction Actions --}}
+                        <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5">
+                            @can('update', $transaction)
+                                <details class="w-full sm:w-auto">
+                                    <summary class="inline-flex cursor-pointer list-none items-center justify-center rounded-lg border border-indigo-200 px-4 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
+                                        Edit Transaksi
+                                    </summary>
 
-                            <div class="flex flex-wrap items-center gap-2">
-                                @can('update', $transaction)
-                                    <details class="relative">
-                                        <summary class="cursor-pointer rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
-                                            Edit
-                                        </summary>
+                                    <div class="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 p-4 sm:max-w-xl">
+                                        <h4 class="mb-4 font-semibold text-slate-900">
+                                            Edit Transaksi
+                                        </h4>
 
-                                        <div class="absolute right-0 z-10 mt-2 w-80 max-w-[85vw] rounded-xl border border-slate-200 bg-white p-4 text-left shadow-xl sm:w-96">
-                                            <h4 class="mb-4 font-semibold text-slate-900">
-                                                Edit Transaksi
-                                            </h4>
+                                        <form method="POST"
+                                            action="{{ route('families.transactions.update', [$family, $transaction]) }}"
+                                            class="space-y-4"
+                                            data-transaction-form>
+                                            @csrf
+                                            @method('PATCH')
 
-                                            <form method="POST"
-                                                action="{{ route('families.transactions.update', [$family, $transaction]) }}"
-                                                class="space-y-4"
-                                                data-transaction-form>
-                                                @csrf
-                                                @method('PATCH')
+                                            <div>
+                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                    Jenis Transaksi
+                                                </label>
+                                                <select name="type" required
+                                                    data-transaction-type
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                                    <option value="expense" @selected($transaction->type === 'expense')>
+                                                        Pengeluaran
+                                                    </option>
+                                                    <option value="income" @selected($transaction->type === 'income')>
+                                                        Pemasukan
+                                                    </option>
+                                                </select>
+                                            </div>
 
-                                                <div>
-                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
-                                                        Jenis Transaksi
-                                                    </label>
-                                                    <select name="type" required
-                                                        data-transaction-type
-                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                                        <option value="expense" @selected($transaction->type === 'expense')>
-                                                            Pengeluaran
+                                            <div>
+                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                    Kategori
+                                                </label>
+                                                <select name="category_id" required
+                                                    data-transaction-category
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                                    @foreach ($categories as $category)
+                                                        <option value="{{ $category->id }}"
+                                                            data-type="{{ $category->type }}"
+                                                            @selected($transaction->category_id === $category->id)>
+                                                            {{ $category->name }}
                                                         </option>
-                                                        <option value="income" @selected($transaction->type === 'income')>
-                                                            Pemasukan
-                                                        </option>
-                                                    </select>
-                                                </div>
+                                                    @endforeach
+                                                </select>
+                                            </div>
 
-                                                <div>
-                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
-                                                        Kategori
-                                                    </label>
-                                                    <select name="category_id" required
-                                                        data-transaction-category
-                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                                        @foreach ($categories as $category)
-                                                            <option value="{{ $category->id }}"
-                                                                data-type="{{ $category->type }}"
-                                                                @selected($transaction->category_id === $category->id)>
-                                                                {{ $category->name }}
-                                                            </option>
-                                                        @endforeach
-                                                    </select>
-                                                </div>
+                                            <div>
+                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                    Nominal (Rp)
+                                                </label>
+                                                <input type="number" name="amount"
+                                                    value="{{ $transaction->amount }}"
+                                                    min="0.01" step="0.01" required
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                            </div>
 
-                                                <div>
-                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
-                                                        Nominal (Rp)
-                                                    </label>
-                                                    <input type="number" name="amount"
-                                                        value="{{ $transaction->amount }}"
-                                                        min="0.01" step="0.01" required
-                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                                </div>
+                                            <div>
+                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                    Tanggal Transaksi
+                                                </label>
+                                                <input type="date" name="transaction_date"
+                                                    value="{{ $transaction->transaction_date->format('Y-m-d') }}"
+                                                    required
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                            </div>
 
-                                                <div>
-                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
-                                                        Tanggal Transaksi
-                                                    </label>
-                                                    <input type="date" name="transaction_date"
-                                                        value="{{ $transaction->transaction_date->format('Y-m-d') }}"
-                                                        required
-                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                                </div>
+                                            <div>
+                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                    Keterangan
+                                                </label>
+                                                <textarea name="description" rows="2"
+                                                    maxlength="1000"
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{{ $transaction->description }}</textarea>
+                                            </div>
 
-                                                <div>
-                                                    <label class="mb-1 block text-xs font-medium text-slate-700">
-                                                        Keterangan
-                                                    </label>
-                                                    <textarea name="description" rows="2"
-                                                        maxlength="1000"
-                                                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ $transaction->description }}</textarea>
-                                                </div>
+                                            <div class="flex justify-end pt-2">
+                                                <button type="submit"
+                                                    class="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                                                    Simpan Perubahan
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </details>
+                            @endcan
 
-                                                <div class="flex justify-end gap-2 pt-2">
-                                                    <button type="submit"
-                                                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700">
-                                                        Simpan Perubahan
-                                                    </button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </details>
-                                @endcan
+                            @can('delete', $transaction)
+                                <form method="POST"
+                                    action="{{ route('families.transactions.destroy', [$family, $transaction]) }}"
+                                    onsubmit="return confirm('Yakin ingin menghapus transaksi ini? Tindakan ini tidak dapat dibatalkan.');">
+                                    @csrf
+                                    @method('DELETE')
 
-                                @can('delete', $transaction)
-                                    <form method="POST"
-                                        action="{{ route('families.transactions.destroy', [$family, $transaction]) }}"
-                                        onsubmit="return confirm('Yakin ingin menghapus transaksi ini? Tindakan ini tidak dapat dibatalkan.');">
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button type="submit"
-                                            class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50">
-                                            Hapus
-                                        </button>
-                                    </form>
-                                @endcan
-                            </div>
+                                    <button type="submit"
+                                        class="rounded-lg border border-red-200 px-4 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                                        Hapus
+                                    </button>
+                                </form>
+                            @endcan
                         </div>
                     </div>
                 </article>
             @empty
-                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center">
-                    <h3 class="font-semibold text-slate-800">
+                {{-- Empty State --}}
+                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-slate-500">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            width="24" height="24" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 6h13" />
+                            <path d="M8 12h13" />
+                            <path d="M8 18h13" />
+                            <path d="M3 6h.01" />
+                            <path d="M3 12h.01" />
+                            <path d="M3 18h.01" />
+                        </svg>
+                    </div>
+
+                    <h3 class="mt-4 font-semibold text-slate-800">
                         Belum Ada Transaksi
                     </h3>
                     <p class="mt-2 text-sm text-slate-500">
@@ -542,12 +580,14 @@
                 </div>
             @endforelse
 
+            {{-- Pagination --}}
             @if ($transactions->hasPages())
                 <div class="mt-6 border-t border-slate-100 pt-5">
                     {{ $transactions->links() }}
                 </div>
             @endif
         </section>
+
 
     </main>
 
