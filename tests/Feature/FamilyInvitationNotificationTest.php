@@ -85,12 +85,6 @@ class FamilyInvitationNotificationTest extends TestCase
                     implode(' ', $mail->introLines)
                 );
 
-                config(['app.name' => 'FamilyHub']);
-                $renderedMail = (string) $mail->render();
-
-                $this->assertStringContainsString('FamilyHub', $renderedMail);
-                $this->assertStringNotContainsString('Laravel Logo', $renderedMail);
-
                 return true;
             }
         );

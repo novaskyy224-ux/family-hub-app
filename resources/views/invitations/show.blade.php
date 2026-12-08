@@ -1,20 +1,24 @@
 
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terima Undangan - FamilyHub</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-10 text-slate-800">
 
-@section('title', 'Terima Undangan - FamilyHub')
-
-@section('content')
-    <article class="mx-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div class="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-50 text-2xl"
-            aria-hidden="true">
+    <main class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div class="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-indigo-50 text-2xl">
             👨‍👩‍👧‍👦
         </div>
 
-        <p class="text-sm font-semibold text-blue-600">
+        <p class="text-sm font-semibold text-indigo-600">
             FamilyHub Invitation
         </p>
 
-        <h1 class="mt-2 text-2xl font-bold text-navy-900">
+        <h1 class="mt-2 text-2xl font-bold text-slate-900">
             Kamu mendapat undangan!
         </h1>
 
@@ -40,15 +44,16 @@
             @csrf
 
             <button type="submit"
-                class="mt-7 w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                class="mt-7 w-full rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-700">
                 Terima Undangan
             </button>
         </form>
 
         <a href="{{ route('dashboard') }}"
-            class="mt-4 block text-center text-sm font-medium text-slate-500 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            class="mt-4 block text-center text-sm font-medium text-slate-500 hover:text-indigo-600">
             Kembali ke Dashboard
         </a>
-    </article>
+    </main>
 
-@endsection
+</body>
+</html>
