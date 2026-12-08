@@ -1,51 +1,31 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Keuangan Keluarga - FamilyHub</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-slate-50 text-slate-800">
+@extends('layouts.app')
 
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <a href="{{ route('dashboard') }}" class="text-xl font-bold text-indigo-600">
-                FamilyHub
-            </a>
+@section('title', 'Keuangan Keluarga - FamilyHub')
 
-            <a href="{{ route('dashboard') }}"
-                class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
-                Kembali ke Dashboard
-            </a>
+@section('content')
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <p class="text-sm font-medium text-blue-600">
+            Workspace Keluarga
+        </p>
+
+        <h1 class="mt-3 text-2xl font-bold text-navy-900 sm:text-3xl">
+            Keuangan {{ $family->name }}
+        </h1>
+
+        <p class="mt-3 text-sm leading-6 text-slate-500">
+            Catat pemasukan dan pengeluaran agar pengelolaan keuangan keluarga lebih terorganisasi.
+        </p>
+
+        <div class="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-navy-900">
+            @if ($family->finance_visibility === 'all_members')
+                Semua anggota aktif dapat melihat seluruh transaksi keluarga.
+            @elseif (in_array($membership->role, ['owner', 'admin'], true))
+                Mode admin only: Anda dapat melihat seluruh transaksi keluarga.
+            @else
+                Mode admin only: Anda hanya dapat melihat transaksi yang Anda catat sendiri.
+            @endif
         </div>
-    </header>
-
-    <main class="mx-auto max-w-6xl px-6 py-10">
-
-        <section class="rounded-2xl border border-slate-200 bg-white p-8">
-            <p class="text-sm font-medium text-indigo-600">
-                Workspace Keluarga
-            </p>
-
-            <h1 class="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
-                Keuangan {{ $family->name }}
-            </h1>
-
-            <p class="mt-3 text-sm leading-6 text-slate-500">
-                Catat pemasukan dan pengeluaran agar pengelolaan keuangan keluarga lebih terorganisasi.
-            </p>
-
-            <div class="mt-5 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-800">
-                @if ($family->finance_visibility === 'all_members')
-                    Semua anggota aktif dapat melihat seluruh transaksi keluarga.
-                @elseif (in_array($membership->role, ['owner', 'admin'], true))
-                    Mode admin only: Anda dapat melihat seluruh transaksi keluarga.
-                @else
-                    Mode admin only: Anda hanya dapat melihat transaksi yang Anda catat sendiri.
-                @endif
-            </div>
-        </section>
+    </section>
 
         @if (session('status'))
             <div class="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700"
@@ -93,7 +73,7 @@
                             name="date_from"
                             value="{{ $dateFrom }}"
                             max="{{ $dateTo ?: '' }}"
-                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                     </div>
 
                     <div>
@@ -106,7 +86,7 @@
                             name="date_to"
                             value="{{ $dateTo }}"
                             min="{{ $dateFrom ?: '' }}"
-                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                     </div>
                 </div>
 
@@ -117,14 +97,14 @@
                     </a>
 
                     <button type="submit"
-                        class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                        class="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                         Terapkan Filter
                     </button>
                 </div>
             </form>
 
             @if ($dateFrom || $dateTo)
-                <div class="mt-5 rounded-xl bg-indigo-50 p-4 text-sm text-indigo-800">
+                <div class="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-navy-900">
                     Menampilkan transaksi
                     @if ($dateFrom)
                         mulai {{ \Carbon\Carbon::parse($dateFrom)->format('d M Y') }}
@@ -170,11 +150,11 @@
                 </p>
             </article>
 
-            <article class="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm sm:col-span-2 lg:col-span-1">
+            <article class="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:col-span-2 lg:col-span-1">
                 <p class="text-sm font-medium text-slate-500">
                     Saldo Bersih
                 </p>
-                <p class="mt-3 text-2xl font-bold tabular-nums text-indigo-600">
+                <p class="mt-3 text-2xl font-bold tabular-nums text-blue-600">
                     Rp{{ number_format((float) $financeSummary->net_balance, 0, ',', '.') }}
                 </p>
                 <p class="mt-2 text-xs text-slate-400">
@@ -297,7 +277,7 @@
                             </label>
                             <select id="type" name="type" required
                                 data-transaction-type
-                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                                 <option value="expense" @selected(old('type', 'expense') === 'expense')>
                                     Pengeluaran
                                 </option>
@@ -313,7 +293,7 @@
                             </label>
                             <select id="category_id" name="category_id" required
                                 data-transaction-category
-                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                                 <option value="">Pilih kategori</option>
                                 @foreach ($categories as $category)
                                     <option value="{{ $category->id }}"
@@ -333,7 +313,7 @@
                                 value="{{ old('amount') }}"
                                 min="0.01" step="0.01" required
                                 placeholder="Contoh: 150000"
-                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                         </div>
 
                         <div>
@@ -343,7 +323,7 @@
                             <input id="transaction_date" type="date" name="transaction_date"
                                 value="{{ old('transaction_date', now()->toDateString()) }}"
                                 required
-                                class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                         </div>
                     </div>
 
@@ -354,12 +334,12 @@
                         <textarea id="description" name="description" rows="3"
                             maxlength="1000"
                             placeholder="Contoh: Belanja kebutuhan dapur."
-                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('description') }}</textarea>
+                            class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">{{ old('description') }}</textarea>
                     </div>
 
                     <div class="flex justify-end">
                         <button type="submit"
-                            class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                            class="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                             Simpan Transaksi
                         </button>
                     </div>
@@ -449,7 +429,7 @@
                         <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5">
                             @can('update', $transaction)
                                 <details class="w-full sm:w-auto">
-                                    <summary class="inline-flex cursor-pointer list-none items-center justify-center rounded-lg border border-indigo-200 px-4 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
+                                    <summary class="inline-flex cursor-pointer list-none items-center justify-center rounded-lg border border-blue-200 px-4 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                                         Edit Transaksi
                                     </summary>
 
@@ -466,12 +446,12 @@
                                             @method('PATCH')
 
                                             <div>
-                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                <label for="transaction-type-{{ $transaction->id }}" class="mb-1 block text-xs font-medium text-slate-700">
                                                     Jenis Transaksi
                                                 </label>
-                                                <select name="type" required
+                                                <select id="transaction-type-{{ $transaction->id }}" name="type" required
                                                     data-transaction-type
-                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                                                     <option value="expense" @selected($transaction->type === 'expense')>
                                                         Pengeluaran
                                                     </option>
@@ -482,12 +462,12 @@
                                             </div>
 
                                             <div>
-                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                <label for="transaction-category-{{ $transaction->id }}" class="mb-1 block text-xs font-medium text-slate-700">
                                                     Kategori
                                                 </label>
-                                                <select name="category_id" required
+                                                <select id="transaction-category-{{ $transaction->id }}" name="category_id" required
                                                     data-transaction-category
-                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                                                     @foreach ($categories as $category)
                                                         <option value="{{ $category->id }}"
                                                             data-type="{{ $category->type }}"
@@ -499,37 +479,37 @@
                                             </div>
 
                                             <div>
-                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                <label for="transaction-amount-{{ $transaction->id }}" class="mb-1 block text-xs font-medium text-slate-700">
                                                     Nominal (Rp)
                                                 </label>
-                                                <input type="number" name="amount"
+                                                <input id="transaction-amount-{{ $transaction->id }}" type="number" name="amount"
                                                     value="{{ $transaction->amount }}"
                                                     min="0.01" step="0.01" required
-                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                                             </div>
 
                                             <div>
-                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                <label for="transaction-date-{{ $transaction->id }}" class="mb-1 block text-xs font-medium text-slate-700">
                                                     Tanggal Transaksi
                                                 </label>
-                                                <input type="date" name="transaction_date"
+                                                <input id="transaction-date-{{ $transaction->id }}" type="date" name="transaction_date"
                                                     value="{{ $transaction->transaction_date->format('Y-m-d') }}"
                                                     required
-                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">
                                             </div>
 
                                             <div>
-                                                <label class="mb-1 block text-xs font-medium text-slate-700">
+                                                <label for="transaction-description-{{ $transaction->id }}" class="mb-1 block text-xs font-medium text-slate-700">
                                                     Keterangan
                                                 </label>
-                                                <textarea name="description" rows="2"
+                                                <textarea id="transaction-description-{{ $transaction->id }}" name="description" rows="2"
                                                     maxlength="1000"
-                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{{ $transaction->description }}</textarea>
+                                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-50">{{ $transaction->description }}</textarea>
                                             </div>
 
                                             <div class="flex justify-end pt-2">
                                                 <button type="submit"
-                                                    class="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                                                    class="rounded-lg bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
                                                     Simpan Perubahan
                                                 </button>
                                             </div>
@@ -587,14 +567,7 @@
                 </div>
             @endif
         </section>
-
-
-    </main>
-
-    <footer class="py-8 text-center text-xs text-slate-400">
-        FamilyHub &mdash; One Family. One Space. Better Together.
-    </footer>
-
+@push('scripts')
     <script>
         document.querySelectorAll('[data-transaction-form]').forEach((form) => {
             const typeSelect = form.querySelector('[data-transaction-type]');
@@ -634,6 +607,5 @@
             }
         });
     </script>
-
-</body>
-</html>
+@endpush
+@endsection
